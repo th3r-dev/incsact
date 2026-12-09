@@ -24,8 +24,8 @@ services:
     restart: unless-stopped
 
   playwright:
-    # microsoft/playwright-mcp 0.0.86, pinned by digest
-    image: mcr.microsoft.com/playwright/mcp@sha256:de947aabcf4c971e71ad15d64f7202c36c581c947066ebd25ca8699697989afc
+    # microsoft/playwright-mcp 0.0.86, pinned by its multi-arch (amd64 + arm64) digest
+    image: mcr.microsoft.com/playwright/mcp@sha256:2dfc17e08e8db54678ec965ce9ffb4100be0aa68135774d761bac9035ceb6668
     command: ["--headless", "--browser", "chromium", "--no-sandbox", "--isolated",
               "--port", "8931", "--host", "0.0.0.0", "--allowed-hosts", "playwright,playwright:8931"]
     networks: [web]

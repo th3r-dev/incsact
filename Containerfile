@@ -3,7 +3,7 @@
 #   ocr     -> the same binary as `--ocr-worker` on Alpine with Tesseract (eng + tha)
 # Build: podman compose build   (or: podman build --target runtime -t incsact .)
 
-FROM docker.io/library/rust:1.98-alpine AS build
+FROM docker.io/library/rust:1.98-alpine@sha256:7cc1c22d77d9432f7fe012a70e6d3e555af54c2a6832700ed7d553f1769ae89f AS build
 RUN apk add --no-cache musl-dev cmake make perl clang ca-certificates
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
@@ -22,7 +22,7 @@ ENV INCSACT_HOST=0.0.0.0
 EXPOSE 8930
 ENTRYPOINT ["/incsact"]
 
-FROM docker.io/library/alpine:3.22 AS ocr
+FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS ocr
 # English from tessdata_fast (4 MB, LSTM only) instead of Alpine's 22 MB standard model;
 # Alpine's Thai model is already the small one. Pinned by checksum.
 ADD --checksum=sha256:7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2 \
