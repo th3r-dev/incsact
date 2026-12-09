@@ -911,11 +911,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "imagesize"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
+
+[[package]]
 name = "incsact"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "base64",
+ "ego-tree",
+ "imagesize",
  "reqwest",
  "rmcp",
  "schemars",
@@ -923,6 +932,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
  "tracing",
  "tracing-subscriber",
  "url",
