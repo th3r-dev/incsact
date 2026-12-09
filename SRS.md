@@ -122,6 +122,13 @@ fallbacks behind one MCP endpoint, in containers, without opening the host netwo
   (`Sec-Fetch-*`, `Accept`), so incsact sends them. DuckDuckGo's HTML endpoint returned its 202
   bot challenge from this network even to real Chromium, so its parser fixture is synthetic
   (built from the documented `result__a`/`uddg=` markup) and the live set will show its real rate.
+- A15 (build, 2026-12-09) The OCR client first sent `lang=eng+tha` unescaped; `+` decodes as a space
+  in a query string, so the worker refused every request. The fake worker in the tests didn't check
+  `lang`, so only the container e2e run caught it. Fixed, and the fake now checks `lang`.
+- A16 (build) The browser fallback now gives up after 20 s; playwright-mcp's own navigation timeout
+  is 60 s, which pushed search p95 to 61 s.
+- A17 (build) English OCR uses the 4 MB `tessdata_fast` model instead of Alpine's 22 MB standard
+  model, to meet the 80 MB OCR image budget; the accuracy bar still passes.
 - A7 Only Chromium (playwright-mcp's Docker image supports headless Chromium only).
 
 ## 7. Success Criteria
