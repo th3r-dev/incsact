@@ -1,6 +1,6 @@
 # incsact
 
-![incsact: search, read, browse and cite the web from an AI agent](brand/incsact-banner.png)
+![incsact: search, read, browse and cite the web from an AI agent](brand/columns-incsact-1280x640.png)
 
 incsact is an MCP server that gives AI agents web research tools: search, page reading, a real
 browser for JavaScript pages, and OCR so screenshots and images come back as text. It is a Rust
