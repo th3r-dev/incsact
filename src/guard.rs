@@ -72,7 +72,11 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
 pub fn check_url(url: &Url, allow_private: bool) -> Result<(), String> {
     match url.scheme() {
         "http" | "https" => {}
-        s => return Err(format!("blocked: scheme '{s}' is not allowed (http/https only)")),
+        s => {
+            return Err(format!(
+                "blocked: scheme '{s}' is not allowed (http/https only)"
+            ));
+        }
     }
     if allow_private {
         return Ok(());
@@ -94,14 +98,20 @@ pub fn check_url(url: &Url, allow_private: bool) -> Result<(), String> {
 
 /// Full check for URLs handed to the browser, which resolves names itself:
 /// every address the name resolves to must be public.
-pub async fn check_url_resolved(url: &str, lookup: &Lookup, allow_private: bool) -> Result<Url, String> {
+pub async fn check_url_resolved(
+    url: &str,
+    lookup: &Lookup,
+    allow_private: bool,
+) -> Result<Url, String> {
     let parsed = Url::parse(url).map_err(|e| format!("invalid URL: {e}"))?;
     check_url(&parsed, allow_private)?;
     if allow_private {
         return Ok(parsed);
     }
     if let Some(Host::Domain(d)) = parsed.host() {
-        let addrs = lookup(d.to_string()).await.map_err(|e| format!("cannot resolve {d}: {e}"))?;
+        let addrs = lookup(d.to_string())
+            .await
+            .map_err(|e| format!("cannot resolve {d}: {e}"))?;
         if addrs.is_empty() {
             return Err(format!("cannot resolve {d}"));
         }
@@ -126,9 +136,14 @@ impl Resolve for GuardResolver {
         let allow = self.allow_private;
         Box::pin(async move {
             let addrs = lookup(host.clone()).await?;
-            let ok: Vec<SocketAddr> = addrs.into_iter().filter(|a| allow || is_public(a.ip())).collect();
+            let ok: Vec<SocketAddr> = addrs
+                .into_iter()
+                .filter(|a| allow || is_public(a.ip()))
+                .collect();
             if ok.is_empty() {
-                return Err(format!("blocked: {host} resolves only to non-public addresses").into());
+                return Err(
+                    format!("blocked: {host} resolves only to non-public addresses").into(),
+                );
             }
             Ok(Box::new(ok.into_iter()) as Addrs)
         })
@@ -142,14 +157,39 @@ mod tests {
     #[test]
     fn t16_address_table() {
         for bad in [
-            "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254",
-            "100.64.0.1", "0.0.0.0", "224.0.0.1", "255.255.255.255", "198.18.0.1", "240.0.0.1", "::1", "::",
-            "fc00::1", "fd12:3456::1", "fe80::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "64:ff9b::a00:1",
-            "2001:db8::1", "2002:7f00:1::", "ff02::1",
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.0.1",
+            "172.31.255.255",
+            "192.168.1.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "0.0.0.0",
+            "224.0.0.1",
+            "255.255.255.255",
+            "198.18.0.1",
+            "240.0.0.1",
+            "::1",
+            "::",
+            "fc00::1",
+            "fd12:3456::1",
+            "fe80::1",
+            "::ffff:127.0.0.1",
+            "::ffff:10.0.0.1",
+            "64:ff9b::a00:1",
+            "2001:db8::1",
+            "2002:7f00:1::",
+            "ff02::1",
         ] {
             assert!(!is_public(bad.parse().unwrap()), "{bad} should be blocked");
         }
-        for good in ["1.1.1.1", "8.8.8.8", "93.184.216.34", "2606:4700:4700::1111", "64:ff9b::808:808"] {
+        for good in [
+            "1.1.1.1",
+            "8.8.8.8",
+            "93.184.216.34",
+            "2606:4700:4700::1111",
+            "64:ff9b::808:808",
+        ] {
             assert!(is_public(good.parse().unwrap()), "{good} should be allowed");
         }
     }
@@ -157,8 +197,14 @@ mod tests {
     #[test]
     fn t18_schemes_and_literals() {
         for bad in [
-            "file:///etc/passwd", "ftp://example.com/", "http://[::1]/", "http://2130706433/",
-            "http://0x7f.0.0.1/", "http://localhost:8080/", "http://a.localhost/", "gopher://x/",
+            "file:///etc/passwd",
+            "ftp://example.com/",
+            "http://[::1]/",
+            "http://2130706433/",
+            "http://0x7f.0.0.1/",
+            "http://localhost:8080/",
+            "http://a.localhost/",
+            "gopher://x/",
         ] {
             let u = Url::parse(bad).unwrap();
             assert!(check_url(&u, false).is_err(), "{bad} should be blocked");
@@ -174,12 +220,26 @@ mod tests {
 
     #[tokio::test]
     async fn t17_injected_resolver_blocks_private() {
-        let r = GuardResolver { lookup: fake("127.0.0.1"), allow_private: false };
+        let r = GuardResolver {
+            lookup: fake("127.0.0.1"),
+            allow_private: false,
+        };
         let name: Name = "evil.test".parse().unwrap();
         assert!(r.resolve(name).await.is_err());
-        let r = GuardResolver { lookup: fake("1.1.1.1"), allow_private: false };
+        let r = GuardResolver {
+            lookup: fake("1.1.1.1"),
+            allow_private: false,
+        };
         assert!(r.resolve("ok.test".parse().unwrap()).await.is_ok());
-        assert!(check_url_resolved("http://evil.test/", &fake("10.0.0.5"), false).await.is_err());
-        assert!(check_url_resolved("http://ok.test/", &fake("1.1.1.1"), false).await.is_ok());
+        assert!(
+            check_url_resolved("http://evil.test/", &fake("10.0.0.5"), false)
+                .await
+                .is_err()
+        );
+        assert!(
+            check_url_resolved("http://ok.test/", &fake("1.1.1.1"), false)
+                .await
+                .is_ok()
+        );
     }
 }

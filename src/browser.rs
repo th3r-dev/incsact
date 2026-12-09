@@ -1,10 +1,10 @@
 //! MCP client to the playwright-mcp sidecar (FR-2, FR-5, FR-7).
 
+use rmcp::ServiceExt;
 use rmcp::model::{CallToolRequestParams, CallToolResult, JsonObject, Tool};
 use rmcp::service::{RoleClient, RunningService};
 use rmcp::transport::StreamableHttpClientTransport;
-use rmcp::ServiceExt;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
 pub struct Browser {
@@ -16,7 +16,11 @@ pub struct Browser {
 
 impl Browser {
     pub fn new(url: String) -> Self {
-        Self { url, conn: Mutex::new(None), page: Mutex::new(()) }
+        Self {
+            url,
+            conn: Mutex::new(None),
+            page: Mutex::new(()),
+        }
     }
 
     async fn peer(&self) -> Result<rmcp::Peer<RoleClient>, String> {
@@ -69,11 +73,15 @@ impl Browser {
     /// Navigate, then evaluate `function` in the page; returns its JSON value.
     pub async fn navigate_eval(&self, url: &str, function: &str) -> Result<Value, String> {
         let _page = self.page.lock().await;
-        let nav = self.call("browser_navigate", obj(json!({ "url": url }))).await?;
+        let nav = self
+            .call("browser_navigate", obj(json!({ "url": url })))
+            .await?;
         if nav.is_error == Some(true) {
             return Err(format!("browser_navigate failed: {}", text_of(&nav)));
         }
-        let res = self.call("browser_evaluate", obj(json!({ "function": function }))).await?;
+        let res = self
+            .call("browser_evaluate", obj(json!({ "function": function })))
+            .await?;
         if res.is_error == Some(true) {
             return Err(format!("browser_evaluate failed: {}", text_of(&res)));
         }
@@ -89,7 +97,11 @@ pub fn obj(v: Value) -> JsonObject {
 }
 
 pub fn text_of(r: &CallToolResult) -> String {
-    r.content.iter().filter_map(|c| c.as_text().map(|t| t.text.as_str())).collect::<Vec<_>>().join("\n")
+    r.content
+        .iter()
+        .filter_map(|c| c.as_text().map(|t| t.text.as_str()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// playwright-mcp wraps evaluate output in markdown (`### Result` + fenced JSON). Take the
@@ -104,10 +116,10 @@ pub fn parse_eval(text: &str) -> Option<Value> {
     let mut de = serde_json::Deserializer::from_str(&body[start..]).into_iter::<Value>();
     let v = de.next()?.ok()?;
     // A JSON string that itself holds JSON (evaluate returned JSON.stringify).
-    if let Value::String(s) = &v {
-        if let Ok(inner) = serde_json::from_str::<Value>(s) {
-            return Some(inner);
-        }
+    if let Value::String(s) = &v
+        && let Ok(inner) = serde_json::from_str::<Value>(s)
+    {
+        return Some(inner);
     }
     Some(v)
 }
@@ -121,7 +133,10 @@ mod tests {
         assert_eq!(parse_eval(r#"{"a":1}"#), Some(json!({"a":1})));
         let md = "### Result\n```json\n[{\"title\":\"T\"}]\n```\n### Ran Playwright code\n```js\nawait page.evaluate()\n```";
         assert_eq!(parse_eval(md), Some(json!([{"title":"T"}])));
-        assert_eq!(parse_eval("### Result\n\"{\\\"x\\\":2}\""), Some(json!({"x":2})));
+        assert_eq!(
+            parse_eval("### Result\n\"{\\\"x\\\":2}\""),
+            Some(json!({"x":2}))
+        );
         assert_eq!(parse_eval("### Result\nundefined"), None);
     }
 }

@@ -1,11 +1,9 @@
 use std::net::SocketAddr;
 
 use incsact::net::Config;
-use incsact::server::{Ctx, Incsact};
-use rmcp::transport::streamable_http_server::{
-    session::local::LocalSessionManager, StreamableHttpServerConfig, StreamableHttpService,
-};
+use incsact::server::{Ctx, Incsact, http_app};
 use rmcp::ServiceExt;
+use rmcp::transport::streamable_http_server::StreamableHttpServerConfig;
 use tracing_subscriber::EnvFilter;
 
 const USAGE: &str = "incsact: web research MCP server
@@ -23,7 +21,12 @@ ENV: INCSACT_BROWSER_URL, INCSACT_OCR_URL, INCSACT_IMAGE_MODE=ocr|both,
 async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |f: &str| args.iter().any(|a| a == f);
-    let value = |f: &str| args.iter().position(|a| a == f).and_then(|i| args.get(i + 1)).cloned();
+    let value = |f: &str| {
+        args.iter()
+            .position(|a| a == f)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
     if has("--help") || has("-h") {
         println!("{USAGE}");
         return Ok(());
@@ -37,11 +40,15 @@ async fn main() -> anyhow::Result<()> {
     }
     // Logs go to stderr so stdio mode keeps stdout for MCP.
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "incsact=info".into()))
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| "incsact=info".into()),
+        )
         .with_writer(std::io::stderr)
         .init();
 
-    let host = value("--host").or_else(|| std::env::var("INCSACT_HOST").ok()).unwrap_or_else(|| "127.0.0.1".into());
+    let host = value("--host")
+        .or_else(|| std::env::var("INCSACT_HOST").ok())
+        .unwrap_or_else(|| "127.0.0.1".into());
     let port_arg = value("--port").or_else(|| std::env::var("INCSACT_PORT").ok());
 
     if has("--ocr-worker") {
@@ -49,7 +56,9 @@ async fn main() -> anyhow::Result<()> {
         let addr: SocketAddr = format!("{host}:{port}").parse()?;
         let listener = tokio::net::TcpListener::bind(addr).await?;
         tracing::info!("OCR worker on http://{addr}/ocr");
-        axum::serve(listener, incsact::ocr::worker_router()).with_graceful_shutdown(shutdown()).await?;
+        axum::serve(listener, incsact::ocr::worker_router())
+            .with_graceful_shutdown(shutdown())
+            .await?;
         return Ok(());
     }
 
@@ -64,11 +73,12 @@ async fn main() -> anyhow::Result<()> {
     let addr: SocketAddr = format!("{host}:{port}").parse()?;
     let config = StreamableHttpServerConfig::default()
         .with_allowed_hosts(["localhost", "127.0.0.1", "::1", "incsact"].map(String::from))
-        .with_allowed_origins([format!("http://127.0.0.1:{port}"), format!("http://localhost:{port}")]);
+        .with_allowed_origins([
+            format!("http://127.0.0.1:{port}"),
+            format!("http://localhost:{port}"),
+        ]);
     let ct = config.cancellation_token.clone();
-    let service: StreamableHttpService<Incsact, LocalSessionManager> =
-        StreamableHttpService::new(move || Ok(Incsact::new(ctx.clone())), Default::default(), config);
-    let router = axum::Router::new().route_service("/mcp", service);
+    let router = http_app(ctx, config);
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!("incsact MCP on http://{addr}/mcp");
     axum::serve(listener, router)
@@ -84,7 +94,8 @@ async fn shutdown() {
     let ctrl_c = tokio::signal::ctrl_c();
     #[cfg(unix)]
     {
-        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("signal");
+        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("signal");
         tokio::select! { _ = ctrl_c => {}, _ = term.recv() => {} }
     }
     #[cfg(not(unix))]

@@ -4,12 +4,34 @@ use ego_tree::NodeRef;
 use scraper::{Html, Node, Selector};
 
 const SKIP: &[&str] = &[
-    "script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg", "iframe", "template",
-    "button", "select", "dialog", "canvas", "object", "video", "audio",
+    "script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg", "iframe",
+    "template", "button", "select", "dialog", "canvas", "object", "video", "audio",
 ];
 const BLOCK: &[&str] = &[
-    "p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "br", "tr", "table", "section",
-    "article", "main", "pre", "blockquote", "figure", "figcaption", "dd", "dt", "hr",
+    "p",
+    "div",
+    "li",
+    "ul",
+    "ol",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "br",
+    "tr",
+    "table",
+    "section",
+    "article",
+    "main",
+    "pre",
+    "blockquote",
+    "figure",
+    "figcaption",
+    "dd",
+    "dt",
+    "hr",
 ];
 
 pub struct Page {
@@ -25,7 +47,9 @@ pub fn extract(html: &str) -> Page {
         .next()
         .map(|t| t.text().collect::<String>())
         .or_else(|| {
-            doc.select(&sel(r#"meta[property="og:title"]"#)).next().and_then(|m| m.value().attr("content").map(str::to_string))
+            doc.select(&sel(r#"meta[property="og:title"]"#))
+                .next()
+                .and_then(|m| m.value().attr("content").map(str::to_string))
         })
         .or_else(|| doc.select(&sel("h1")).next().map(|h| h.text().collect()))
         .map(|t| collapse(&t))
@@ -48,7 +72,10 @@ pub fn extract(html: &str) -> Page {
             break;
         }
     }
-    Page { title, text: best.map(|(_, t)| t).unwrap_or_default() }
+    Page {
+        title,
+        text: best.map(|(_, t)| t).unwrap_or_default(),
+    }
 }
 
 fn walk(node: NodeRef<'_, Node>, out: &mut String) {
@@ -57,7 +84,10 @@ fn walk(node: NodeRef<'_, Node>, out: &mut String) {
             Node::Text(t) => out.push_str(t),
             Node::Element(e) => {
                 let name = e.name();
-                if SKIP.contains(&name) || e.attr("hidden").is_some() || e.attr("aria-hidden") == Some("true") {
+                if SKIP.contains(&name)
+                    || e.attr("hidden").is_some()
+                    || e.attr("aria-hidden") == Some("true")
+                {
                     continue;
                 }
                 let block = BLOCK.contains(&name);
@@ -79,7 +109,11 @@ fn collapse(s: &str) -> String {
 }
 
 fn normalize(raw: &str) -> String {
-    raw.lines().map(collapse).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n")
+    raw.lines()
+        .map(collapse)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Cut to at most `max` characters on a char boundary.
@@ -104,7 +138,14 @@ mod tests {
         assert_eq!(p.title, "Hello Page");
         assert!(p.text.contains("First paragraph"));
         assert!(p.text.contains("Second paragraph."));
-        for junk in ["SITE HEADER", "Home | About", "evil()", "Related links", "(c) 2026", ".x{}"] {
+        for junk in [
+            "SITE HEADER",
+            "Home | About",
+            "evil()",
+            "Related links",
+            "(c) 2026",
+            ".x{}",
+        ] {
             assert!(!p.text.contains(junk), "leaked {junk}");
         }
     }

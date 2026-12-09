@@ -57,7 +57,10 @@ pub async fn http_search(
     // Bing serves unrelated pages to requests without browser navigation headers (SRS A14).
     let resp = client
         .get(engine.search_url(cfg, query))
-        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+        .header(
+            "Accept",
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        )
         .header("Accept-Language", "en-US,en;q=0.9")
         .header("Sec-Fetch-Dest", "document")
         .header("Sec-Fetch-Mode", "navigate")
@@ -70,7 +73,11 @@ pub async fn http_search(
     if page.status != 200 {
         return Err(format!("HTTP {}", page.status));
     }
-    accept(query, engine.parse(&String::from_utf8_lossy(&page.body)), limit)
+    accept(
+        query,
+        engine.parse(&String::from_utf8_lossy(&page.body)),
+        limit,
+    )
 }
 
 /// Apply the relevance gate and the limit to parsed hits.
@@ -79,7 +86,10 @@ pub fn accept(query: &str, hits: Vec<Hit>, limit: usize) -> Result<Vec<Hit>, Str
         return Err("no results parsed (blocked, challenge page or changed markup)".into());
     }
     if !relevant(query, &hits) {
-        return Err(format!("{} results, but fewer than half mention the query", hits.len()));
+        return Err(format!(
+            "{} results, but fewer than half mention the query",
+            hits.len()
+        ));
     }
     Ok(hits.into_iter().take(limit).collect())
 }
@@ -89,18 +99,40 @@ fn sel(s: &str) -> Selector {
 }
 
 fn text(el: Option<ElementRef<'_>>) -> String {
-    el.map(|e| e.text().collect::<Vec<_>>().join(" ").split_whitespace().collect::<Vec<_>>().join(" "))
-        .unwrap_or_default()
+    el.map(|e| {
+        e.text()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    })
+    .unwrap_or_default()
 }
 
 pub fn parse_bing(html: &str) -> Vec<Hit> {
     let doc = Html::parse_document(html);
-    let (algo, link, cap) = (sel("li.b_algo"), sel("h2 a"), sel(".b_caption p, p.b_lineclamp2, p"));
+    let (algo, link, cap) = (
+        sel("li.b_algo"),
+        sel("h2 a"),
+        sel(".b_caption p, p.b_lineclamp2, p"),
+    );
     let mut out: Vec<Hit> = Vec::new();
     for li in doc.select(&algo) {
-        let Some(a) = li.select(&link).next() else { continue };
-        let Some(url) = a.value().attr("href").and_then(unwrap_bing) else { continue };
-        push(&mut out, Hit { title: text(Some(a)), url, description: text(li.select(&cap).next()) });
+        let Some(a) = li.select(&link).next() else {
+            continue;
+        };
+        let Some(url) = a.value().attr("href").and_then(unwrap_bing) else {
+            continue;
+        };
+        push(
+            &mut out,
+            Hit {
+                title: text(Some(a)),
+                url,
+                description: text(li.select(&cap).next()),
+            },
+        );
     }
     out
 }
@@ -124,16 +156,31 @@ pub fn parse_ddg(html: &str) -> Vec<Hit> {
     let (result, link, snip) = (sel(".result"), sel("a.result__a"), sel(".result__snippet"));
     let mut out: Vec<Hit> = Vec::new();
     for r in doc.select(&result) {
-        let Some(a) = r.select(&link).next() else { continue };
-        let Some(url) = a.value().attr("href").and_then(unwrap_ddg) else { continue };
-        push(&mut out, Hit { title: text(Some(a)), url, description: text(r.select(&snip).next()) });
+        let Some(a) = r.select(&link).next() else {
+            continue;
+        };
+        let Some(url) = a.value().attr("href").and_then(unwrap_ddg) else {
+            continue;
+        };
+        push(
+            &mut out,
+            Hit {
+                title: text(Some(a)),
+                url,
+                description: text(r.select(&snip).next()),
+            },
+        );
     }
     out
 }
 
 /// DuckDuckGo wraps links as `//duckduckgo.com/l/?uddg=<urlencoded target>`.
 pub fn unwrap_ddg(href: &str) -> Option<String> {
-    let abs = if href.starts_with("//") { format!("https:{href}") } else { href.to_string() };
+    let abs = if href.starts_with("//") {
+        format!("https:{href}")
+    } else {
+        href.to_string()
+    };
     let u = Url::parse(&abs).ok()?;
     if u.host_str().is_some_and(|h| h.ends_with("duckduckgo.com")) && u.path().starts_with("/l/") {
         return web_url(&u.query_pairs().find(|(k, _)| k == "uddg")?.1);
@@ -192,7 +239,11 @@ mod tests {
     use super::*;
 
     fn fixture(name: &str) -> String {
-        std::fs::read_to_string(format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+        std::fs::read_to_string(format!(
+            "{}/tests/fixtures/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap()
     }
 
     #[test]
@@ -218,7 +269,10 @@ mod tests {
     fn t3_unwrap_bing_link() {
         let href = "https://www.bing.com/ck/a?!&&p=abc&u=a1aHR0cHM6Ly90b2tpby5ycy8&ntb=1";
         assert_eq!(unwrap_bing(href).as_deref(), Some("https://tokio.rs/"));
-        assert_eq!(unwrap_bing("https://example.com/x").as_deref(), Some("https://example.com/x"));
+        assert_eq!(
+            unwrap_bing("https://example.com/x").as_deref(),
+            Some("https://example.com/x")
+        );
         assert_eq!(unwrap_bing("javascript:alert(1)"), None);
     }
 
@@ -238,8 +292,16 @@ mod tests {
 
     #[test]
     fn t6_thai_relevance() {
-        let hit = |t: &str| Hit { title: t.into(), url: "https://x.th/".into(), description: String::new() };
-        let hits = vec![hit("ภาษาโปรแกรมมิ่ง Rust เบื้องต้น"), hit("เรียนเขียนโปรแกรม"), hit("unrelated")];
+        let hit = |t: &str| Hit {
+            title: t.into(),
+            url: "https://x.th/".into(),
+            description: String::new(),
+        };
+        let hits = vec![
+            hit("ภาษาโปรแกรมมิ่ง Rust เบื้องต้น"),
+            hit("เรียนเขียนโปรแกรม"),
+            hit("unrelated"),
+        ];
         assert!(relevant("ภาษาโปรแกรม", &hits));
         assert!(!relevant("ภาษาโปรแกรม", &[hit("ข่าววันนี้"), hit("weather")]));
     }
