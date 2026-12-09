@@ -1,0 +1,16 @@
+# SearXNG for incsact: internal-only metasearch, JSON API on. The secret comes from
+# SEARXNG_SECRET, which compose generates at each start (no sessions need to survive a restart).
+use_default_settings: true
+general:
+  instance_name: incsact-search
+  enable_metrics: false
+server:
+  limiter: false          # only incsact talks to it, on an internal network
+  image_proxy: false
+  public_instance: false
+search:
+  safe_search: 0
+  formats: [html, json]
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0

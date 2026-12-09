@@ -1,0 +1,91 @@
+{
+ "query": "tokio rust async runtime",
+ "results": [
+  {
+   "url": "https://tokio.rs/",
+   "title": "Tokio - An asynchronous Rust runtime",
+   "content": "Reliable. Tokio's APIs are memory-safe, thread-safe, and misuse-resistant. · Fast. Building on top of Rust, Tokio provides a multi-threaded, work-stealing ...",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 1
+  },
+  {
+   "url": "https://tokio.rs/tokio/tutorial/async",
+   "title": "Async in depth | Tokio - An asynchronous Rust runtime",
+   "content": "Summary · Asynchronous Rust operations are lazy and require a caller to poll them. · Wakers are passed to futures to link a future to the task calling it.",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.5
+  },
+  {
+   "url": "https://docs.rs/tokio/latest/tokio/runtime/index.html",
+   "title": "tokio::runtime - Rust - Docs.rs",
+   "content": "A Tokio runtime can only execute tasks if the runtime is running. Normally this is not an issue as the default configuration of a runtime is always running, but ...",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.3333333333333333
+  },
+  {
+   "url": "https://kawin.dev/posts/rust/rust-async-tokio/",
+   "title": "Async Rust กับ Tokio - Kawin's Pages",
+   "content": "12 ก.ค. 2569 ... async/await, Tokio runtime, spawning tasks, channels และ async I/O สำหรับเขียน network applications.",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.25
+  },
+  {
+   "url": "https://corrode.dev/blog/async/",
+   "title": "The State of Async Rust: Runtimes",
+   "content": "30 ก.ค. 2569 ... Tokio stands as Rust's canonical async runtime. But to label Tokio merely as a runtime would be an understatement. It has extra modules for fs, ...",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.2
+  },
+  {
+   "url": "https://www.reddit.com/r/rust/comments/1ofwjuw/whats_the_usecase_for_tokio_and_async/",
+   "title": "What's the use-case for tokio and async ? : r/rust - Reddit",
+   "content": "25 ต.ค. 2568 ... 108 votes, 119 comments. I know that tokio is a very (the most?) popular async runtime for Rust. But why do I see it in places like this…",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.08333333333333333
+  },
+  {
+   "url": "https://docs.rs/tokio/latest/tokio/io/index.html",
+   "title": "tokio::io - Rust - Docs.rs",
+   "content": "Unlike the standard library's traits, however, they are asynchronous — meaning that reading from or writing to a tokio::io type will yield to the Tokio ...",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.07692307692307693
+  },
+  {
+   "url": "https://microsoft.github.io/RustTraining/async-book/ch07-executors-and-runtimes.html",
+   "title": "7. Executors and Runtimes - Async Rust: From Futures to Production",
+   "content": "Runtime Comparison Table · An executor's job: poll futures when woken, sleep efficiently using OS I/O APIs · tokio is the default for servers; smol for minimal ...",
+   "engine": "google cse",
+   "engines": [
+    "google cse"
+   ],
+   "score": 0.07142857142857142
+  }
+ ],
+ "unresponsive_engines": [
+  [
+   "duckduckgo",
+   "CAPTCHA"
+  ]
+ ]
+}

@@ -47,7 +47,7 @@ pub struct Ctx {
     pub cfg: Config,
     /// For untrusted URLs.
     pub http: reqwest::Client,
-    /// For the internal OCR worker only (private address by design).
+    /// For the internal OCR worker and SearXNG only (private addresses by design).
     pub internal: reqwest::Client,
     pub browser: Option<Browser>,
 }
@@ -80,6 +80,12 @@ impl Ctx {
     /// FR-1/FR-2: HTTP engines in order, then the browser.
     pub async fn search(&self, query: &str, limit: usize) -> Result<(String, Vec<Hit>), String> {
         let mut failures = Vec::new();
+        if let Some(base) = &self.cfg.searxng_url {
+            match search::searxng_search(&self.internal, base, query, limit).await {
+                Ok(hits) => return Ok(("searxng".into(), hits)),
+                Err(e) => failures.push(format!("searxng: {e}")),
+            }
+        }
         for engine in Engine::HTTP_ORDER {
             match search::http_search(&self.cfg, &self.http, engine, query, limit).await {
                 Ok(hits) => return Ok((engine.name().into(), hits)),

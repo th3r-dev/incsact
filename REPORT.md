@@ -1,5 +1,9 @@
 # incsact MVP report
 
+> **Update (issue #3):** with a bundled SearXNG as the first engine, the same 30-query live set
+> reached 30/30 without the browser (p50 439 ms, p95 1.6 s), so §7(b) now passes for search too.
+> The rest of this report describes the MVP as first built (PR #2).
+
 Issue #1. Built and measured on 2026-12-09 on a Mac (podman 5, arm64) on a home connection.
 
 ## Answer to the PoC question

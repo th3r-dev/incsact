@@ -76,6 +76,8 @@ fallbacks behind one MCP endpoint, in containers, without opening the host netwo
   (`INCSACT_IMAGE_MODE=ocr`, default) or kept alongside it (`both`).
 - **FR-11** `incsact` serves MCP over streamable HTTP at `/mcp` (default `127.0.0.1:8930`) and
   over stdio with `--stdio`; `incsact --ocr-worker` serves `POST /ocr`.
+- **FR-13** (issue #3) When `INCSACT_SEARXNG_URL` is set, search shall try the self-hosted SearXNG
+  JSON API first, with the same relevance gate, and fall back to the scraped engines when it fails.
 - **FR-12** `incsact --selftest` runs the offline checks (guard, extract, parsers) and exits with
   the number of failures, capped at 255.
 
@@ -129,6 +131,10 @@ fallbacks behind one MCP endpoint, in containers, without opening the host netwo
   is 60 s, which pushed search p95 to 61 s.
 - A17 (build) English OCR uses the 4 MB `tessdata_fast` model instead of Alpine's 22 MB standard
   model, to meet the 80 MB OCR image budget; the accuracy bar still passes.
+- A18 (issue #3) SearXNG runs as an internal compose service with a per-start random secret, its
+  limiter off (only incsact talks to it) and a read-only settings file. It scrapes engines too, but
+  spreads queries over many (Google CSE, Brave, Startpage, Wikipedia, …), which is what made it
+  hold up where Bing and DuckDuckGo alone failed.
 - A7 Only Chromium (playwright-mcp's Docker image supports headless Chromium only).
 
 ## 7. Success Criteria

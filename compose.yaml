@@ -14,10 +14,11 @@ services:
     environment:
       INCSACT_BROWSER_URL: http://playwright:8931/mcp
       INCSACT_OCR_URL: http://ocr:8080
+      INCSACT_SEARXNG_URL: http://searxng:8080
       INCSACT_IMAGE_MODE: ${INCSACT_IMAGE_MODE:-ocr}
       RUST_LOG: ${RUST_LOG:-incsact=info}
     networks: [web, ocr]
-    depends_on: [playwright, ocr]
+    depends_on: [playwright, ocr, searxng]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -30,6 +31,21 @@ services:
               "--port", "8931", "--host", "0.0.0.0", "--allowed-hosts", "playwright,playwright:8931"]
     networks: [web]
     shm_size: "512m"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  searxng:
+    # Self-hosted metasearch (first search engine). Pinned by its multi-arch digest.
+    image: docker.io/searxng/searxng@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581
+    # A fresh random secret per start; settings stay read-only.
+    entrypoint: ["/bin/sh", "-c", "export SEARXNG_SECRET=$$(head -c 32 /dev/urandom | base64 | tr -dc A-Za-z0-9); exec /usr/local/searxng/entrypoint.sh"]
+    user: "977:977"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro,Z
+    tmpfs: [/var/cache/searxng, /tmp]
+    networks: [web]
+    read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped

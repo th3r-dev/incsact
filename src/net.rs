@@ -26,6 +26,8 @@ pub struct Config {
     pub max_content: usize,
     pub browser_url: Option<String>,
     pub ocr_url: Option<String>,
+    /// Self-hosted SearXNG, tried before the scraped engines.
+    pub searxng_url: Option<String>,
     pub image_mode: ImageMode,
     /// Test-only: lets in-process fixture sites on loopback serve happy paths.
     pub allow_private: bool,
@@ -41,6 +43,7 @@ impl Default for Config {
             max_content: 20_000,
             browser_url: None,
             ocr_url: None,
+            searxng_url: None,
             image_mode: ImageMode::Ocr,
             allow_private: false,
             lookup: guard::system_lookup(),
@@ -62,6 +65,7 @@ impl Config {
         }
         c.browser_url = env("INCSACT_BROWSER_URL");
         c.ocr_url = env("INCSACT_OCR_URL");
+        c.searxng_url = env("INCSACT_SEARXNG_URL");
         if env("INCSACT_IMAGE_MODE").as_deref() == Some("both") {
             c.image_mode = ImageMode::Both;
         }

@@ -12,6 +12,8 @@ run with `cargo test`; live and container tests run with `scripts/e2e.sh` and wr
 | T-2 | FR-1 | Bing fixture of irrelevant results (Google sign-in pages for a Rust query) | unit `search` | relevance check fails, so the engine "yields nothing" |
 | T-3 | FR-1 | Bing `/ck/a?…&u=a1<base64url>` links | unit `search` | unwrapped to the real target URL |
 | T-4 | FR-1 | DuckDuckGo HTML fixture (synthetic, see A14) parsed; `uddg=` redirect unwrapped | unit `search` | ≥ 3 results with target URLs |
+| T-34 | FR-13 | Real SearXNG JSON response parsed; junk and non-http URLs dropped | unit `search` | ≥ 5 results, first `https://tokio.rs/` |
+| T-35 | FR-13 | SearXNG first; SearXNG down → scraped engines | integration | `engine = "searxng"`, then `"duckduckgo"` |
 | T-5 | FR-1 | Challenge/CAPTCHA page (DDG 202 page) | unit `search` | zero results, no panic |
 | T-6 | FR-1 | Relevance on Thai query and Thai titles | unit `search` | substring match counts Thai terms |
 | T-7 | FR-1/2 | In-process engines: first returns 500, second irrelevant, third good | integration | third engine's results, `engine` names it |

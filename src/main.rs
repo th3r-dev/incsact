@@ -14,7 +14,7 @@ USAGE:
   incsact --ocr-worker [--port N] OCR worker: POST /ocr (default port 8080)
   incsact --selftest              offline checks; exit code = failures
 
-ENV: INCSACT_BROWSER_URL, INCSACT_OCR_URL, INCSACT_IMAGE_MODE=ocr|both,
+ENV: INCSACT_SEARXNG_URL, INCSACT_BROWSER_URL, INCSACT_OCR_URL, INCSACT_IMAGE_MODE=ocr|both,
      INCSACT_TIMEOUT_MS, INCSACT_MAX_CONTENT, INCSACT_HOST, INCSACT_PORT, RUST_LOG";
 
 #[tokio::main]

@@ -103,7 +103,23 @@ async fn fixture_site() -> String {
             "/ddgblocked/html/",
             get(|| async { (StatusCode::ACCEPTED, Html(fixture("ddg_challenge.html"))) }),
         )
-        .route("/ddgdyn/html/", get(ddg_dynamic));
+        .route("/ddgdyn/html/", get(ddg_dynamic))
+        .route(
+            "/searx/search",
+            get(
+                |q: axum::extract::Query<std::collections::HashMap<String, String>>| async move {
+                    assert_eq!(q.get("format").map(String::as_str), Some("json"));
+                    (
+                        [(header::CONTENT_TYPE, "application/json")],
+                        fixture("searxng.json"),
+                    )
+                },
+            ),
+        )
+        .route(
+            "/searxdown/search",
+            get(|| async { (StatusCode::BAD_GATEWAY, "down") }),
+        );
     tokio::spawn(async move { axum::serve(l, router).await.unwrap() });
     base
 }
@@ -343,6 +359,37 @@ async fn t7_falls_through_to_next_engine() {
     // Irrelevant Bing answer also falls through.
     let h = Harness::new(Config {
         bing_base: format!("{site}/bingjunk"),
+        ..cfg(&site)
+    })
+    .await;
+    let v = h
+        .json(
+            "get-web-search-summaries",
+            json!({ "query": "tokio rust runtime" }),
+        )
+        .await;
+    assert_eq!(v["engine"], "duckduckgo");
+}
+
+#[tokio::test]
+async fn t35_searxng_first_then_fallback() {
+    let site = fixture_site().await;
+    let h = Harness::new(Config {
+        searxng_url: Some(format!("{site}/searx")),
+        ..cfg(&site)
+    })
+    .await;
+    let v = h
+        .json(
+            "get-web-search-summaries",
+            json!({ "query": "tokio rust async runtime", "limit": 3 }),
+        )
+        .await;
+    assert_eq!(v["engine"], "searxng");
+    assert_eq!(v["results"][0]["url"], "https://tokio.rs/");
+    // SearXNG down: the scraped engines still answer.
+    let h = Harness::new(Config {
+        searxng_url: Some(format!("{site}/searxdown")),
         ..cfg(&site)
     })
     .await;

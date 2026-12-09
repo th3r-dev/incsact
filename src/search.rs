@@ -151,6 +151,66 @@ pub fn unwrap_bing(href: &str) -> Option<String> {
     web_url(href)
 }
 
+/// Self-hosted SearXNG JSON API (first engine when configured). It lives on an internal
+/// network, so it takes the internal client, not the guarded one.
+pub async fn searxng_search(
+    client: &reqwest::Client,
+    base: &str,
+    query: &str,
+    limit: usize,
+) -> Result<Vec<Hit>, String> {
+    let q: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
+    let resp = client
+        .get(format!(
+            "{}/search?q={q}&format=json&safesearch=0",
+            base.trim_end_matches('/')
+        ))
+        .timeout(std::time::Duration::from_secs(12))
+        .send()
+        .await
+        .map_err(net::describe)?;
+    let page = net::read_capped(resp).await?;
+    if page.status != 200 {
+        return Err(format!("HTTP {}", page.status));
+    }
+    accept(
+        query,
+        parse_searxng(&String::from_utf8_lossy(&page.body)),
+        limit,
+    )
+}
+
+pub fn parse_searxng(json: &str) -> Vec<Hit> {
+    let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
+    let mut out: Vec<Hit> = Vec::new();
+    for r in v["results"].as_array().into_iter().flatten() {
+        let Some(url) = r["url"].as_str().and_then(web_url) else {
+            continue;
+        };
+        let title = r["title"]
+            .as_str()
+            .unwrap_or_default()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let description = r["content"]
+            .as_str()
+            .unwrap_or_default()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        push(
+            &mut out,
+            Hit {
+                title,
+                url,
+                description,
+            },
+        );
+    }
+    out
+}
+
 pub fn parse_ddg(html: &str) -> Vec<Hit> {
     let doc = Html::parse_document(html);
     let (result, link, snip) = (sel(".result"), sel("a.result__a"), sel(".result__snippet"));
@@ -282,6 +342,16 @@ mod tests {
         assert!(hits.len() >= 3, "got {}", hits.len());
         assert_eq!(hits[0].url, "https://tokio.rs/");
         assert!(hits[0].description.contains("runtime"));
+    }
+
+    #[test]
+    fn t34_searxng_json_fixture() {
+        let hits = parse_searxng(&fixture("searxng.json"));
+        assert!(hits.len() >= 5, "got {}", hits.len());
+        assert_eq!(hits[0].url, "https://tokio.rs/");
+        assert!(accept("tokio rust async runtime", hits, 5).is_ok());
+        assert!(parse_searxng("not json").is_empty());
+        assert!(parse_searxng(r#"{"results":[{"url":"javascript:x","title":"t"}]}"#).is_empty());
     }
 
     #[test]
