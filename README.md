@@ -47,12 +47,30 @@ podman run -i --rm --network incsact_web --network incsact_ocr \
 The first three keep web-search-mcp's names and parameters, so clients written for it work
 unchanged. Results also carry `finalUrl`, `status` and `fetchedVia` (`http`, `browser` or `ocr`).
 
-[`skills/incsact-research/SKILL.md`](skills/incsact-research/SKILL.md) teaches an agent how to use
-these tools well: search first, read two to four primary sources, escalate to the browser only when
-a page needs it, and cite every claim. To install it for Claude Code:
+[`plugin/skills/incsact-research/SKILL.md`](plugin/skills/incsact-research/SKILL.md) teaches an
+agent how to use these tools well: search first, read two to four primary sources, escalate to the
+browser only when a page needs it, and cite every claim.
+
+## Install as a plugin
+
+The repo is a plugin marketplace for Claude Code, Codex and Antigravity. The plugin in `plugin/`
+adds the research skill and registers the MCP server at `http://127.0.0.1:8930/mcp`. It doesn't
+start the server, so run `podman compose up -d` first.
+
+| Agent | Install |
+|---|---|
+| Claude Code | `claude plugin marketplace add th3r-dev/incsact`, then `claude plugin install incsact@incsact` |
+| Codex | `codex plugin marketplace add th3r-dev/incsact`, then `codex plugin add incsact@incsact` |
+| Antigravity | `agy plugin install ./plugin` from a clone of this repo |
+
+For a local clone, pass its path instead of `th3r-dev/incsact`. Antigravity only lists marketplace
+plugins that come from a release `.zip` with a sha256, so until there is a release it installs from
+the folder. The repo is private, so the GitHub forms need access to it.
+
+To add only the skill without the plugin:
 
 ```sh
-ln -s "$PWD/skills/incsact-research" ~/.claude/skills/incsact-research
+ln -s "$PWD/plugin/skills/incsact-research" ~/.claude/skills/incsact-research
 ```
 
 ## Configuration

@@ -1,0 +1,20 @@
+{
+  "name": "incsact",
+  "interface": {
+    "displayName": "incsact"
+  },
+  "plugins": [
+    {
+      "name": "incsact",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

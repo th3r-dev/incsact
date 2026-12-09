@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "incsact",
+  "description": "The incsact web research plugin.",
+  "owner": {
+    "name": "th3r-dev",
+    "url": "https://github.com/th3r-dev"
+  },
+  "plugins": [
+    {
+      "name": "incsact",
+      "description": "Web research for AI agents: search through a self-hosted SearXNG, read pages, drive a headless browser and OCR images. A Rust MCP server run with podman compose.",
+      "source": "./plugin",
+      "category": "productivity",
+      "version": "0.1.0",
+      "homepage": "https://github.com/th3r-dev/incsact"
+    }
+  ]
+}
