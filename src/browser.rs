@@ -7,6 +7,8 @@ use rmcp::transport::StreamableHttpClientTransport;
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
+const FALLBACK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
 pub struct Browser {
     url: String,
     conn: Mutex<Option<RunningService<RoleClient, ()>>>,
@@ -72,6 +74,18 @@ impl Browser {
 
     /// Navigate, then evaluate `function` in the page; returns its JSON value.
     pub async fn navigate_eval(&self, url: &str, function: &str) -> Result<Value, String> {
+        // playwright-mcp waits up to 60 s for a navigation; a fallback should give up sooner.
+        tokio::time::timeout(FALLBACK_TIMEOUT, self.navigate_eval_inner(url, function))
+            .await
+            .map_err(|_| {
+                format!(
+                    "browser gave no answer within {} s",
+                    FALLBACK_TIMEOUT.as_secs()
+                )
+            })?
+    }
+
+    async fn navigate_eval_inner(&self, url: &str, function: &str) -> Result<Value, String> {
         let _page = self.page.lock().await;
         let nav = self
             .call("browser_navigate", obj(json!({ "url": url })))

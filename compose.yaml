@@ -1,0 +1,50 @@
+# incsact stack: the MCP server, a headless browser (playwright-mcp) and an OCR worker.
+#   podman compose up -d --build     # MCP at http://127.0.0.1:8930/mcp
+#   podman compose down
+# Only incsact is published, on host loopback. The OCR worker sits on an internal network the
+# browser can't reach. The browser itself has internet access and is not a security boundary
+# (see SRS A9).
+
+services:
+  incsact:
+    build: { context: ., dockerfile: Containerfile, target: runtime }
+    image: localhost/incsact:latest
+    ports:
+      - "127.0.0.1:${INCSACT_PORT:-8930}:8930"
+    environment:
+      INCSACT_BROWSER_URL: http://playwright:8931/mcp
+      INCSACT_OCR_URL: http://ocr:8080
+      INCSACT_IMAGE_MODE: ${INCSACT_IMAGE_MODE:-ocr}
+      RUST_LOG: ${RUST_LOG:-incsact=info}
+    networks: [web, ocr]
+    depends_on: [playwright, ocr]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  playwright:
+    # microsoft/playwright-mcp 0.0.86, pinned by digest
+    image: mcr.microsoft.com/playwright/mcp@sha256:de947aabcf4c971e71ad15d64f7202c36c581c947066ebd25ca8699697989afc
+    command: ["--headless", "--browser", "chromium", "--no-sandbox", "--isolated",
+              "--port", "8931", "--host", "0.0.0.0", "--allowed-hosts", "playwright,playwright:8931"]
+    networks: [web]
+    shm_size: "512m"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  ocr:
+    build: { context: ., dockerfile: Containerfile, target: ocr }
+    image: localhost/incsact-ocr:latest
+    networks: [ocr]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  web: {}
+  ocr:
+    internal: true

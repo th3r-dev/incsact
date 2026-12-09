@@ -210,12 +210,23 @@ async fn fake_browser() -> (String, Arc<AtomicUsize>) {
 }
 
 async fn fake_ocr() -> String {
-    async fn ocr(State(()): State<()>, body: axum::body::Bytes) -> impl IntoResponse {
-        assert!(
-            incsact::ocr::validate(&body).is_ok(),
-            "incsact sent an invalid image"
-        );
-        Json(json!({ "text": "FAKE OCR TEXT", "confidence": 91.0 }))
+    async fn ocr(
+        State(()): State<()>,
+        axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
+        body: axum::body::Bytes,
+    ) -> impl IntoResponse {
+        if incsact::ocr::validate(&body).is_err() {
+            return (StatusCode::BAD_REQUEST, "incsact sent an invalid image").into_response();
+        }
+        // The real worker checks this allowlist; '+' must survive query-string decoding.
+        if q.get("lang").map(String::as_str) != Some("eng+tha") {
+            return (
+                StatusCode::BAD_REQUEST,
+                format!("lang mangled in transit: {q:?}"),
+            )
+                .into_response();
+        }
+        Json(json!({ "text": "FAKE OCR TEXT", "confidence": 91.0 })).into_response()
     }
     serve(Router::new().route("/ocr", post(ocr)).with_state(())).await
 }

@@ -184,8 +184,12 @@ pub async fn ocr_via_worker(
     validate(&bytes)?;
     validate_lang(lang)?;
     let resp = client
-        // `lang` passed the allowlist above, so it needs no escaping.
-        .post(format!("{}/ocr?lang={lang}", worker.trim_end_matches('/')))
+        // `lang` passed the allowlist; only '+' needs escaping ('+' in a query string means space).
+        .post(format!(
+            "{}/ocr?lang={}",
+            worker.trim_end_matches('/'),
+            lang.replace('+', "%2B")
+        ))
         .body(bytes)
         .timeout(TIMEOUT + Duration::from_secs(5))
         .send()
