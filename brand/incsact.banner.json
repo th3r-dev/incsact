@@ -8,23 +8,23 @@
     "name": "incsact",
     "mark": "logo.svg",
     "promise": [
-      "Web research",
-      "tools for AI",
-      "agents. Rust MCP."
+      "Search, read and",
+      "browse the web",
+      "for AI agents."
     ],
-    "facts": "11 MB image \u00b7 ~9 ms start"
+    "facts": "Rust MCP · 11 MB · 8 ms start"
   },
   "steps": [
     {
       "num": "01",
       "verb": "Search",
       "line": [
-        "Bing, then",
-        "DuckDuckGo"
+        "SearXNG first,",
+        "Bing and DDG next"
       ],
       "items": [
         {
-          "name": "relevance-gated"
+          "name": "get-web-search-summaries"
         }
       ]
     },
@@ -32,10 +32,13 @@
       "num": "02",
       "verb": "Read",
       "line": [
-        "page text,",
-        "fetched at once"
+        "clean page text,",
+        "many pages at once"
       ],
       "items": [
+        {
+          "name": "get-single-web-page-content"
+        },
         {
           "name": "full-web-search"
         }
@@ -51,25 +54,19 @@
       "items": [
         {
           "name": "browser_*"
-        },
-        {
-          "name": "ocr-image"
         }
       ]
     },
     {
       "num": "04",
-      "verb": "Cite",
+      "verb": "Scan",
       "line": [
-        "every result",
-        "keeps its url"
+        "text from images,",
+        "Thai included"
       ],
       "items": [
         {
-          "name": "url"
-        },
-        {
-          "name": "finalUrl"
+          "name": "ocr-image"
         }
       ]
     }
@@ -79,20 +76,22 @@
     "detail": "podman compose up -d"
   },
   "styles": {
-    "incsact": {
-      "bg": "#E8F1EE",
-      "panel": "#0B1A1A",
-      "on_panel": "#E8F1EE",
-      "fg": "#0B1A1A",
-      "fg2": "#24403D",
-      "fg3": "#3A5753",
-      "rule": "#0B1A1A",
-      "cta": "#0B1A1A",
-      "on_cta": "#5EEAD4",
-      "edge": "#2DD4BF"
+    "night": {
+      "bg": "#0E1416",
+      "panel": "#16201F",
+      "on_panel": "#E6EFEC",
+      "fg": "#E6EFEC",
+      "fg2": "#A9BDB8",
+      "fg3": "#86A09A",
+      "rule": "#2DD4BF",
+      "cta": "#F5B841",
+      "on_cta": "#0E1416",
+      "edge": "#2DD4BF",
+      "accent": "#2DD4BF",
+      "shadow": "#000000"
     }
   },
   "variants": [
-    "columns-incsact"
+    "rail-night"
   ]
 }
